@@ -205,6 +205,8 @@ class Counterexample:
     is_forward: bool
     input: list[str]
     output: list[str]
+    domain_size: int = 0
+    """The domain size parameter with which the counterexample was found."""
 
     @property
     def direction(self) -> str:
@@ -221,15 +223,16 @@ class Counterexample:
         return rep
 
     @classmethod
-    def from_model(
-        cls, is_forward: bool, inputs: set[Predicate], outputs: set[Predicate], model: Model
+    def from_model(  # pylint: disable=too-many-positional-arguments
+        cls, is_forward: bool, inputs: set[Predicate], outputs: set[Predicate], model: Model, domain_size: int = 0
     ) -> "Counterexample":
         """
         Create a Counterexample object from a model.
 
         The size is the number of distinct constants actually used in the input atoms, which may
         differ from the domain size parameter used while solving (e.g. when constants occurring in
-        the programs are added to the domain or when not all domain elements are used).
+        the programs are added to the domain or when not all domain elements are used). The latter
+        is stored as domain_size.
         """
         symbols = model.symbols(atoms=True)
         input_atoms = []
@@ -246,4 +249,4 @@ class Counterexample:
             if pred in outputs:
                 output_atoms.append(str(symbol))
 
-        return Counterexample(len(input_constants), is_forward, input_atoms, output_atoms)
+        return Counterexample(len(input_constants), is_forward, input_atoms, output_atoms, domain_size)

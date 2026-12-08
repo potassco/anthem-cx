@@ -36,7 +36,7 @@ def _solve_with_size(  # pylint: disable=too-many-positional-arguments
 
     def on_model(model: Model) -> None:
         nonlocal counterexample
-        counterexample = Counterexample.from_model(is_forward, inputs, outputs, model)
+        counterexample = Counterexample.from_model(is_forward, inputs, outputs, model, size)
 
     ctl.solve(on_model=on_model)
 
@@ -113,7 +113,7 @@ def _solve_gc_with_size(  # pylint: disable=too-many-positional-arguments
 
     def on_model(model: Model) -> None:
         nonlocal counterexample
-        counterexample = Counterexample.from_model(is_forward, inputs, outputs, model)
+        counterexample = Counterexample.from_model(is_forward, inputs, outputs, model, size)
 
     try:
         solve_guess_and_check(
