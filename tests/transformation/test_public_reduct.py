@@ -69,6 +69,24 @@ REPLACE_POSITIVE_CASES = [
         ":- 1 <= #count{ Y : p(Y) }.",
         ":- 1 <= #count{ Y : p(Y) }.",
     ),
+    # double negated output literals become positive (original) literals
+    (
+        "q(X) :- not not p(X).",
+        "q(X) :- p(X).",
+    ),
+    (
+        ":- not not p(X).",
+        ":- p(X).",
+    ),
+    (
+        "q :- #count{ Y : not not p(Y) } > 0.",
+        "q :- #count{ Y : p(Y) } > 0.",
+    ),
+    # double negation of non-output predicates is kept
+    (
+        "q(X) :- not not r(X).",
+        "q(X) :- not not r(X).",
+    ),
 ]
 
 TRANSFORM_RULE_HEADS_CASES = [
@@ -87,7 +105,7 @@ TRANSFORM_RULE_HEADS_CASES = [
     # mapped predicate in choice head becomes a normal rule with original atom in body
     (
         "{ p__(X) } :- q(X).",
-        "p__(X) :- q(X), not not p(X).",
+        "p__(X) :- q(X), p(X).",
     ),
     # unmapped predicate in choice head passes through unchanged
     (

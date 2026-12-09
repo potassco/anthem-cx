@@ -27,8 +27,12 @@ class ReplacePositiveOutputPredicates(Transformer):
     """
     Replace positive output predicates by their auxiliary version.
 
-    Output predicates in constraints are not replaced: constraints act like negation
-    and can use the fixed outputs.
+    Output predicates are fixed by the external behavior under consideration, thus
+
+    1. positive output literals are replaced by their auxiliary version,
+       except in constraints, which act like negation and can use the fixed outputs,
+    2. double negated output literals are replaced by the positive (original) literal,
+    3. negated output literals are unchanged.
     """
 
     def __init__(self, outputs: set[Predicate], auxiliaries: Auxiliaries) -> None:
@@ -45,7 +49,7 @@ class ReplacePositiveOutputPredicates(Transformer):
 
     def visit_Literal(self, node: AST, in_constraint: bool = False) -> AST:  # pylint: disable=invalid-name
         """
-        Transform positive output literals.
+        Transform positive and double negated output literals.
         """
         atom = node.atom
 
@@ -64,20 +68,21 @@ class ReplacePositiveOutputPredicates(Transformer):
                 return node.update(atom=atom.update(elements=new_elements))
 
             case ASTType.SymbolicAtom:
-                # change positive literals outside of constraints
-                if node.sign == Sign.NoSign and not in_constraint:
-                    # get the predicate of the atom
-                    predicate = atom_to_predicate(atom)
+                # only output literals are changed
+                if atom_to_predicate(atom) not in self.outputs:
+                    return node
 
-                    if predicate in self.outputs:
-                        # change the predicate if it is an output predicate
-                        new_atom = map_atom(atom, self.suffix)
-                        new_literal = Literal(
-                            location=LOC,
-                            sign=Sign.NoSign,
-                            atom=new_atom,
-                        )
-                        return new_literal
+                # drop double negation
+                if node.sign == Sign.DoubleNegation:
+                    return node.update(sign=Sign.NoSign)
+
+                # replace positive literals outside of constraints by their auxiliary version
+                if node.sign == Sign.NoSign and not in_constraint:
+                    return Literal(
+                        location=LOC,
+                        sign=Sign.NoSign,
+                        atom=map_atom(atom, self.suffix),
+                    )
 
                 return node
 
@@ -156,11 +161,12 @@ class TransformRuleHeads(Transformer):
             # check if the choice atom is a mapped predicate (i.e. was originally an output predicate)
             if is_mapped_predicate(atom, self.suffix):
                 # add the original predicate as a positive literal to the body
+                # (the original output predicate is fixed, so no double negation is needed)
                 new_body = list(node.body)
                 original_atom = unmap_atom(atom, self.suffix)
                 original_literal = Literal(
                     location=LOC,
-                    sign=Sign.DoubleNegation,
+                    sign=Sign.NoSign,
                     atom=original_atom,
                 )
                 new_body.append(original_literal)
