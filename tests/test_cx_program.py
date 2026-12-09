@@ -91,8 +91,10 @@ class TestCounterexampleProgramComponents(TestCase):
         """Tests for get_public_reduct."""
         for prg, outputs, expected in [
             ("p(X) :- q(X).", {Predicate("p", 1)}, "p__(X) :- q(X)."),
-            (":- q.", {Predicate("q", 0)}, "__bot :- q__."),
+            (":- q.", {Predicate("q", 0)}, "__bot :- q."),
             ("q(X) :- not p(X).", {Predicate("p", 1)}, "q(X) :- not p(X)."),
+            ("q(X) :- not not p(X).", {Predicate("p", 1)}, "q(X) :- p(X)."),
+            ("{ p(X) } :- q(X).", {Predicate("p", 1)}, "p__(X) :- q(X); p(X)."),
         ]:
             result = get_public_reduct(_parse(prg), outputs, AUX)
             self.assertIn(expected, [str(n) for n in result])
