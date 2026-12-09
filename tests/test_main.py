@@ -5,7 +5,7 @@ Test cases for main application functionality.
 import os
 import sys
 import tempfile
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from unittest import TestCase
 from unittest.mock import patch
@@ -49,3 +49,29 @@ class TestMain(TestCase):
 
         # the AnthemCXError is caught and turned into a clean exit, not a traceback
         self.assertEqual(cm.exception.code, 1)
+
+    def test_resumes_guess_and_check_at_domain_size(self) -> None:
+        """
+        After a failed local uniqueness check, the search resumes at the domain size parameter.
+
+        The search resumes at the domain size parameter of the potential counterexample, not at its size.
+        Every counterexample uses the program constant 1, which belongs to the domain already for the
+        domain size parameter 0, so its size is 1. The private choice of the right program makes the
+        local uniqueness check fail. Resuming at the size 1 would exceed the maximum domain size 0 and
+        miss the counterexample.
+        """
+        files = {
+            "left.lp": "o :- i(1).\n",
+            "right.lp": "{ a(X) : i(X) }.\no :- a(X), X != 1.\n",
+            "guide.ug": "input: i/1.\noutput: o/0.\n",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, content in files.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(content)
+            argv = ["anthem-cx", *(os.path.join(tmp, name) for name in files), "--max", "0"]
+            out = StringIO()
+            with patch.object(sys, "argv", argv), redirect_stdout(out), redirect_stderr(StringIO()):
+                main()
+
+        self.assertIn("Found a counterexample of size 1 in the forward direction", out.getvalue())

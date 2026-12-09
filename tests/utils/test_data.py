@@ -130,6 +130,7 @@ class TestDataUtils(TestCase):
         ctl.solve(on_model=build_counterexample)
         assert counterexample is not None
         self.assertEqual(counterexample.size, 3)
+        self.assertEqual(counterexample.domain_size, 0)
         self.assertTrue(counterexample.is_forward)
         self.assertEqual(counterexample.direction, "forward")
         self.assertEqual(sorted(counterexample.input), ["a", "c(2,3)", "d(3,4)"])

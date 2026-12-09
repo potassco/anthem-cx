@@ -61,8 +61,19 @@ class TestSolve(TestCase):
         result = _solve_with_size("a.", True, 0, {Predicate("a", 0)}, set(), [], "n")
         assert result is not None
         self.assertEqual(result.size, 0)
+        self.assertEqual(result.domain_size, 0)
         self.assertTrue(result.is_forward)
         self.assertEqual(result.input, ["a"])
+
+    def test_counterexample_domain_size(self) -> None:
+        """The domain size parameter is recorded and may differ from the size of the counterexample."""
+        # the input uses three constants while the domain size parameter is 1
+        result = _solve_with_size(
+            "#const n=0. a(1). a(2). a(3) :- n > 0.", True, 1, {Predicate("a", 1)}, set(), [], "n"
+        )
+        assert result is not None
+        self.assertEqual(result.size, 3)
+        self.assertEqual(result.domain_size, 1)
 
     def test_solve_for_counterexample(self) -> None:
         """The loop returns a counterexample when found and None when the domain size max is exhausted."""

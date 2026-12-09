@@ -146,9 +146,10 @@ def _run(args: Namespace, clingo_args: list[str]) -> None:
 
     if counterexample and verdict is UniquenessVerdict.NEEDS_LOCAL_CHECK:
         log.info(
-            "Found a potential counterexample of size %s in the %s direction",
+            "Found a potential counterexample of size %s in the %s direction (domain size parameter %s)",
             counterexample.size,
             counterexample.direction,
+            counterexample.domain_size,
         )
         log.info(counterexample)
 
@@ -168,8 +169,12 @@ def _run(args: Namespace, clingo_args: list[str]) -> None:
         # solve gc program if required
         if verdict.uses_gc():
             progs.constraint = get_difference_constraint(True, opts.auxiliaries)
-            # resume the search at the size of the potential counterexample
-            counterexample = assemble_and_execute(progs, replace(opts, start=counterexample.size), verdict)
+            # resume the search at the domain size parameter with which the potential counterexample was
+            # found (smaller domain sizes have no counterexamples, since the search above is complete)
+            # note that the size of a counterexample is the number of constants in its input, which can
+            # be larger than the domain size parameter (e.g. due to constants occurring in the programs)
+            resume_opts = replace(opts, start=counterexample.domain_size)
+            counterexample = assemble_and_execute(progs, resume_opts, verdict)
         else:
             log.info("Local uniqueness check succeeded")
 
