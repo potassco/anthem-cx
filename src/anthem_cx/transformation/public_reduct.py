@@ -14,9 +14,21 @@ from ..utils.transformation import (
 )
 
 
+def _is_constraint(head: AST) -> bool:
+    """
+    Check whether a rule head is empty, i.e., an empty disjunction or the literal #false.
+    """
+    return (head.ast_type == ASTType.Disjunction and len(head.elements) == 0) or (
+        head.ast_type == ASTType.Literal and head.atom.ast_type == ASTType.BooleanConstant and head.atom.value == 0
+    )
+
+
 class ReplacePositiveOutputPredicates(Transformer):
     """
-    Replace all positive output predicates by their auxiliary version.
+    Replace positive output predicates by their auxiliary version.
+
+    Output predicates in constraints are not replaced: constraints act like negation
+    and can use the fixed outputs.
     """
 
     def __init__(self, outputs: set[Predicate], auxiliaries: Auxiliaries) -> None:
@@ -25,7 +37,13 @@ class ReplacePositiveOutputPredicates(Transformer):
         self.outputs = outputs
         self.suffix = auxiliaries.suffix
 
-    def visit_Literal(self, node: AST) -> AST:  # pylint: disable=invalid-name
+    def visit_Rule(self, node: AST) -> AST:  # pylint: disable=invalid-name
+        """
+        Transform the literals of a rule, keeping track of whether the rule is a constraint.
+        """
+        return node.update(**self.visit_children(node, in_constraint=_is_constraint(node.head)))
+
+    def visit_Literal(self, node: AST, in_constraint: bool = False) -> AST:  # pylint: disable=invalid-name
         """
         Transform positive output literals.
         """
@@ -42,12 +60,12 @@ class ReplacePositiveOutputPredicates(Transformer):
 
             case ASTType.Aggregate | ASTType.BodyAggregate:
                 # transform the elements of aggregates without mutating the shared node
-                new_elements = self.visit_sequence(atom.elements)
+                new_elements = self.visit_sequence(atom.elements, in_constraint=in_constraint)
                 return node.update(atom=atom.update(elements=new_elements))
 
             case ASTType.SymbolicAtom:
-                # change positive literals
-                if node.sign == Sign.NoSign:
+                # change positive literals outside of constraints
+                if node.sign == Sign.NoSign and not in_constraint:
                     # get the predicate of the atom
                     predicate = atom_to_predicate(atom)
 
@@ -96,14 +114,12 @@ class TransformRuleHeads(Transformer):
         """
         head = node.head
 
-        # 1: empty head, i.e. empty disjunction or the literal #false
-        if head.ast_type == ASTType.Disjunction or (
-            head.ast_type == ASTType.Literal and head.atom.ast_type == ASTType.BooleanConstant and head.atom.value == 0
-        ):
-            # the only type of disjunction should be the empty disjunction
-            if head.ast_type == ASTType.Disjunction and len(head.elements) != 0:
-                raise RuntimeError(f"Unexpected disjunctive rule {node}")
+        # the only type of disjunction should be the empty disjunction
+        if head.ast_type == ASTType.Disjunction and len(head.elements) != 0:
+            raise RuntimeError(f"Unexpected disjunctive rule {node}")
 
+        # 1: empty head, i.e. empty disjunction or the literal #false
+        if _is_constraint(head):
             # new head is the unsat predicate
             unsat_head = Literal(
                 location=LOC,

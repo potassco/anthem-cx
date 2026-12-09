@@ -52,6 +52,23 @@ REPLACE_POSITIVE_CASES = [
         "q(X) :- 1 <= #count{ Y : p(Y) }.",
         "q(X) :- 1 <= #count{ Y : p__(Y) }.",
     ),
+    # output predicates in constraints are not replaced
+    (
+        ":- p(X).",
+        ":- p(X).",
+    ),
+    (
+        "#false :- p(X).",
+        "#false :- p(X).",
+    ),
+    (
+        ":- p(X), not p(Y), q(X,Y).",
+        ":- p(X), not p(Y), q(X,Y).",
+    ),
+    (
+        ":- 1 <= #count{ Y : p(Y) }.",
+        ":- 1 <= #count{ Y : p(Y) }.",
+    ),
 ]
 
 TRANSFORM_RULE_HEADS_CASES = [
