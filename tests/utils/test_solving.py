@@ -115,6 +115,19 @@ class TestSolveGC(TestCase):
             else:
                 self.assertIsNone(result)
 
+    def test_solve_gc_with_self_loop(self) -> None:
+        """Atoms with a self-loop in the check program are handled (and unfounded) in the guess and check solver."""
+        # b keeps its self-loop after grounding because it can also be derived from c
+        check = "{ c }. b :- c. b :- b. :- not b."
+
+        # without c, b is unfounded, so the check program has no stable model and the guess is a counterexample
+        result = _solve_gc_with_size("{ a }.", check + " :- c.", True, 0, set(), set(), [], "n")
+        self.assertIsInstance(result, Counterexample)
+
+        # the check program has the stable model {b, c} for every guess, so there is no counterexample
+        result = _solve_gc_with_size("{ a }.", check, True, 0, set(), set(), [], "n")
+        self.assertIsNone(result)
+
     def test_solve_gc_for_counterexample(self) -> None:
         """The loop returns a counterexample when found and None when the domain size max is exhausted."""
         # no programs: returns None once the domain size max is exceeded
