@@ -2,10 +2,12 @@
 Tests for utils/solving.py.
 """
 
+import os
 from unittest import TestCase
 from unittest.mock import patch
 
 from anthem_cx.utils.data import Counterexample, Predicate
+from anthem_cx.utils.errors import AnthemCXError
 from anthem_cx.utils.solving import (
     _get_holds,
     _solve_gc_with_size,
@@ -65,6 +67,11 @@ class TestSolve(TestCase):
         self.assertTrue(result.is_forward)
         self.assertEqual(result.input, ["a"])
 
+    def test_solve_with_size_grounding_error(self) -> None:
+        """A program that cannot be grounded raises an AnthemCXError, not a bare RuntimeError."""
+        with self.assertRaises(AnthemCXError):
+            _solve_with_size("p(X).", True, 0, set(), set(), [], "n")
+
     def test_counterexample_domain_size(self) -> None:
         """The domain size parameter is recorded and may differ from the size of the counterexample."""
         # the input uses three constants while the domain size parameter is 1
@@ -114,6 +121,17 @@ class TestSolveGC(TestCase):
                 self.assertIsInstance(result, Counterexample)
             else:
                 self.assertIsNone(result)
+
+    def test_solve_gc_with_size_grounding_error(self) -> None:
+        """Unsafe guess or check programs raise an AnthemCXError, and the temporary files are removed."""
+        for guess, check in [("p(X).", "b."), ("{ a }.", "p(X).")]:
+            with self.subTest(guess=guess, check=check), patch("anthem_cx.utils.solving.os.unlink") as unlink:
+                with self.assertRaises(AnthemCXError):
+                    _solve_gc_with_size(guess, check, True, 0, set(), set(), [], "n")
+                # both temporary files are still removed
+                self.assertEqual(unlink.call_count, 2)
+                for call in unlink.call_args_list:
+                    os.remove(call.args[0])
 
     def test_solve_gc_with_self_loop(self) -> None:
         """Atoms with a self-loop in the check program are handled (and unfounded) in the guess and check solver."""

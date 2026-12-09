@@ -50,6 +50,34 @@ class TestMain(TestCase):
         # the AnthemCXError is caught and turned into a clean exit, not a traceback
         self.assertEqual(cm.exception.code, 1)
 
+    def test_reports_grounding_error_cleanly(self) -> None:
+        """
+        A program that cannot be grounded exits with code 1 and a clean message (no traceback).
+        """
+        files = {
+            "left.lp": "o :- p(X).\np(X) :- X > 1.\n",
+            "right.lp": "o :- i.\n",
+            "guide.ug": "input: i/0.\noutput: o/0.\n",
+        }
+        for uniqueness in ["auto", "fail"]:
+            with self.subTest(uniqueness=uniqueness), tempfile.TemporaryDirectory() as tmp:
+                for name, content in files.items():
+                    with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                        f.write(content)
+                argv = ["anthem-cx", *(os.path.join(tmp, name) for name in files), "-u", uniqueness]
+                with (
+                    patch.object(sys, "argv", argv),
+                    redirect_stdout(StringIO()),
+                    redirect_stderr(StringIO()),
+                    self.assertLogs("main", level="ERROR") as logs,
+                    self.assertRaises(SystemExit) as cm,
+                ):
+                    main()
+
+                # the AnthemCXError is logged and turned into a clean exit, not a traceback
+                self.assertEqual(cm.exception.code, 1)
+                self.assertIn("could not ground the counterexample program", "\n".join(logs.output))
+
     def test_resumes_guess_and_check_at_domain_size(self) -> None:
         """
         After a failed local uniqueness check, the search resumes at the domain size parameter.
