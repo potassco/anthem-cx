@@ -3,10 +3,12 @@ Tests for analysis/local.py.
 """
 
 from unittest import TestCase
+from unittest.mock import patch
 
 from anthem_cx.analysis.local import is_locally_unique
 from anthem_cx.utils.data import Counterexample
 
+from .. import recording_control
 from . import parse_program
 
 
@@ -16,6 +18,13 @@ def _cx_helper(input_atoms: list[str], output_atoms: list[str]) -> Counterexampl
 
 class TestIsLocallyUnique(TestCase):
     """Tests for is_locally_unique."""
+
+    def test_no_undefined_atom_warnings(self) -> None:
+        """Undefined atoms do not make clingo report a message."""
+        messages: list[str] = []
+        with patch("anthem_cx.analysis.local.Control", recording_control(messages)):
+            self.assertTrue(is_locally_unique(parse_program("a :- b."), _cx_helper([], [])))
+        self.assertEqual(messages, [])
 
     def test_locally_unique(self) -> None:
         """A deterministic program has a single stable model and is locally unique."""

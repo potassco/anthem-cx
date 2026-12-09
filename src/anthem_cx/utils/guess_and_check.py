@@ -4,7 +4,10 @@
 # interface and the reification via the clingo binary or a translation to SAT.
 # The remaining code is unchanged, except for the removal of the `binary` and
 # `toSat` parameters of solve_guess_and_check(), which selected the dropped
-# reifications.
+# reifications, a fix in Graph.reify_sccs(): singletons (atoms with a
+# self-loop) are reified as one-element sccs instead of raising a TypeError, and
+# the option --warn=no-atom-undefined for the control in observe(), which
+# grounds the check program without the clingo options of anthem-cx.
 #
 # The meta encoding metaD_program below is metaD.lp from clingo (MIT,
 # Copyright 2017 Roland Kaminski), see
@@ -191,7 +194,7 @@ class Graph:
                 self.tarjan(v)
         # return string
         out = ""
-        for idx, item in enumerate(list(self.singletons) + self.sccs):
+        for idx, item in enumerate([[s] for s in self.singletons] + self.sccs):
             out += " ".join(["{}scc({},{}).".format(prefix, idx, i) for i in item]) + "\n"
         return out
 
@@ -377,7 +380,7 @@ class Observer:
 
 def observe(program):
     observer = Observer()
-    control = clingo.Control()
+    control = clingo.Control(["--warn=no-atom-undefined"])
     control.register_observer(observer, replace=True)
     control.add("base", [], program)
     control.ground([("base", [])])

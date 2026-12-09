@@ -2,10 +2,12 @@
 Tests for utils/solving.py.
 """
 
+import os
 from unittest import TestCase
 from unittest.mock import patch
 
 from anthem_cx.utils.data import Counterexample, Predicate
+from anthem_cx.utils.errors import AnthemCXError
 from anthem_cx.utils.solving import (
     _get_holds,
     _solve_gc_with_size,
@@ -14,6 +16,8 @@ from anthem_cx.utils.solving import (
     solve_gc_for_counterexample,
 )
 
+from .. import recording_control
+
 
 class _FakeModel:
     """Minimal stand-in for a clingo Model that yields no symbols."""
@@ -21,6 +25,24 @@ class _FakeModel:
     def symbols(self, **_kwargs: object) -> list[object]:
         """Return no symbols."""
         return []
+
+
+class TestClingoWarnings(TestCase):
+    """Tests that clingo reports no warnings about undefined atoms when solving."""
+
+    def test_no_undefined_atom_warnings(self) -> None:
+        """Undefined atoms in the (guess and) check programs do not make clingo report a message."""
+        messages: list[str] = []
+        with patch("anthem_cx.utils.solving.Control", recording_control(messages)):
+            self.assertIsNotNone(_solve_with_size("a :- b.", True, 0, set(), set(), [], "n"))
+        self.assertEqual(messages, [])
+
+        # the guess and check solver uses clingo.Control directly
+        with patch("clingo.Control", recording_control(messages)):
+            solve_gc_for_counterexample(
+                "{ a }. c :- d.", ":- a. e :- f.", None, None, {Predicate("a", 0)}, set(), 0, 0, [], "n"
+            )
+        self.assertEqual(messages, [])
 
 
 class TestGetHolds(TestCase):
@@ -64,6 +86,11 @@ class TestSolve(TestCase):
         self.assertEqual(result.domain_size, 0)
         self.assertTrue(result.is_forward)
         self.assertEqual(result.input, ["a"])
+
+    def test_solve_with_size_grounding_error(self) -> None:
+        """A program that cannot be grounded raises an AnthemCXError, not a bare RuntimeError."""
+        with self.assertRaises(AnthemCXError):
+            _solve_with_size("p(X).", True, 0, set(), set(), [], "n")
 
     def test_counterexample_domain_size(self) -> None:
         """The domain size parameter is recorded and may differ from the size of the counterexample."""
@@ -114,6 +141,30 @@ class TestSolveGC(TestCase):
                 self.assertIsInstance(result, Counterexample)
             else:
                 self.assertIsNone(result)
+
+    def test_solve_gc_with_size_grounding_error(self) -> None:
+        """Unsafe guess or check programs raise an AnthemCXError, and the temporary files are removed."""
+        for guess, check in [("p(X).", "b."), ("{ a }.", "p(X).")]:
+            with self.subTest(guess=guess, check=check), patch("anthem_cx.utils.solving.os.unlink") as unlink:
+                with self.assertRaises(AnthemCXError):
+                    _solve_gc_with_size(guess, check, True, 0, set(), set(), [], "n")
+                # both temporary files are still removed
+                self.assertEqual(unlink.call_count, 2)
+                for call in unlink.call_args_list:
+                    os.remove(call.args[0])
+
+    def test_solve_gc_with_self_loop(self) -> None:
+        """Atoms with a self-loop in the check program are handled (and unfounded) in the guess and check solver."""
+        # b keeps its self-loop after grounding because it can also be derived from c
+        check = "{ c }. b :- c. b :- b. :- not b."
+
+        # without c, b is unfounded, so the check program has no stable model and the guess is a counterexample
+        result = _solve_gc_with_size("{ a }.", check + " :- c.", True, 0, set(), set(), [], "n")
+        self.assertIsInstance(result, Counterexample)
+
+        # the check program has the stable model {b, c} for every guess, so there is no counterexample
+        result = _solve_gc_with_size("{ a }.", check, True, 0, set(), set(), [], "n")
+        self.assertIsNone(result)
 
     def test_solve_gc_for_counterexample(self) -> None:
         """The loop returns a counterexample when found and None when the domain size max is exhausted."""

@@ -8,12 +8,22 @@ from tempfile import NamedTemporaryFile
 from clingo.control import Control
 from clingo.solving import Model
 
-from .data import Counterexample, Predicate
+from .data import CLINGO_ARGS, Counterexample, Predicate
+from .errors import AnthemCXError
 from .guess_and_check import solve_guess_and_check
 from .logging import get_logger
 from .output import atom_str
 
 log = get_logger(__name__)
+
+
+def _grounding_error(error: RuntimeError) -> AnthemCXError:
+    """
+    Turn a clingo grounding failure into a user-facing error.
+
+    Clingo prints the underlying detail (e.g. unsafe variables) to stderr and raises a RuntimeError.
+    """
+    return AnthemCXError(f"could not ground the counterexample program: {error} (see the clingo messages above)")
 
 
 def _solve_with_size(  # pylint: disable=too-many-positional-arguments
@@ -28,9 +38,12 @@ def _solve_with_size(  # pylint: disable=too-many-positional-arguments
     """
     Solve a CX program with the given domain size and return a counterexample if one is found.
     """
-    ctl = Control(["-c", f"{size_placeholder}={size}"] + clingo_args)
+    ctl = Control(["-c", f"{size_placeholder}={size}"] + CLINGO_ARGS + clingo_args)
     ctl.add(cx_program)
-    ctl.ground()
+    try:
+        ctl.ground()
+    except RuntimeError as e:
+        raise _grounding_error(e) from e
 
     counterexample: Counterexample | None = None
 
@@ -117,11 +130,13 @@ def _solve_gc_with_size(  # pylint: disable=too-many-positional-arguments
 
     try:
         solve_guess_and_check(
-            ["-c", f"{size_placeholder}={size}"] + clingo_args,
+            ["-c", f"{size_placeholder}={size}"] + CLINGO_ARGS + clingo_args,
             [guess_file.name],
             [check_file.name],
             on_model=on_model,
         )
+    except RuntimeError as e:
+        raise _grounding_error(e) from e
     finally:
         os.unlink(guess_file.name)
         os.unlink(check_file.name)

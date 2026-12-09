@@ -17,6 +17,7 @@
             * [assumptions](reference/api/analysis/assumptions.md)
             * [inputs](reference/api/analysis/inputs.md)
             * [local](reference/api/analysis/local.md)
+            * [undefined](reference/api/analysis/undefined.md)
         * Transformation
             * [transformation](reference/api/transformation/index.md)
             * [choice](reference/api/transformation/choice.md)
