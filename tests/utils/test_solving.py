@@ -16,6 +16,8 @@ from anthem_cx.utils.solving import (
     solve_gc_for_counterexample,
 )
 
+from .. import recording_control
+
 
 class _FakeModel:
     """Minimal stand-in for a clingo Model that yields no symbols."""
@@ -23,6 +25,24 @@ class _FakeModel:
     def symbols(self, **_kwargs: object) -> list[object]:
         """Return no symbols."""
         return []
+
+
+class TestClingoWarnings(TestCase):
+    """Tests that clingo reports no warnings about undefined atoms when solving."""
+
+    def test_no_undefined_atom_warnings(self) -> None:
+        """Undefined atoms in the (guess and) check programs do not make clingo report a message."""
+        messages: list[str] = []
+        with patch("anthem_cx.utils.solving.Control", recording_control(messages)):
+            self.assertIsNotNone(_solve_with_size("a :- b.", True, 0, set(), set(), [], "n"))
+        self.assertEqual(messages, [])
+
+        # the guess and check solver uses clingo.Control directly
+        with patch("clingo.Control", recording_control(messages)):
+            solve_gc_for_counterexample(
+                "{ a }. c :- d.", ":- a. e :- f.", None, None, {Predicate("a", 0)}, set(), 0, 0, [], "n"
+            )
+        self.assertEqual(messages, [])
 
 
 class TestGetHolds(TestCase):

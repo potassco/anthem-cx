@@ -7,6 +7,7 @@
 - fix a crash of the guess and check solver for programs with self-loops
 - report programs that cannot be grounded as a clean error instead of a
   traceback
+- suppress clingo warnings about undefined atoms in the generated programs
 
 ## v1.0.0
 
