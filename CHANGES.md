@@ -1,7 +1,8 @@
 # Changes
 
-## Unreleased
+## v1.0.1
 
+- resume guess and check at the domain size of the potential counterexample
 - simplify the public reduct: keep output predicates unchanged in constraints
   and drop double negation of output predicates
 - fix a crash of the guess and check solver for programs with self-loops
