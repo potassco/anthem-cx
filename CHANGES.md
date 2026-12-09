@@ -8,6 +8,7 @@
 - report programs that cannot be grounded as a clean error instead of a
   traceback
 - suppress clingo warnings about undefined atoms in the generated programs
+- warn about predicates used in a program that are neither defined nor inputs
 
 ## v1.0.0
 

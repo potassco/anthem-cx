@@ -16,6 +16,7 @@ from .analysis.conflict import (
 )
 from .analysis.inputs import check_inputs_not_in_heads
 from .analysis.local import is_locally_unique
+from .analysis.undefined import warn_undefined_predicates
 from .cx_program import (
     get_difference_constraint,
     get_difference_program,
@@ -69,6 +70,9 @@ def _run(args: Namespace, clingo_args: list[str]) -> None:
     left = parse_program(args.left)
     right = parse_program(args.right)
 
+    # keep the programs as parsed to report problems with the original predicate names
+    parsed_left, parsed_right = left, right
+
     left, right = check_and_rename_privates(left, right, inputs | outputs)
 
     ground_terms = collect_ground_terms(left + right)
@@ -90,6 +94,9 @@ def _run(args: Namespace, clingo_args: list[str]) -> None:
 
     # input predicates must not occur in the rule heads of the normalized programs
     check_inputs_not_in_heads(left_normalized, right_normalized, inputs)
+
+    # predicates that are neither defined nor inputs are always false, likely a mistake
+    warn_undefined_predicates(parsed_left, parsed_right, inputs)
 
     # collect all options
     opts = Options(
