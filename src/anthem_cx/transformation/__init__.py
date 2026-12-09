@@ -16,16 +16,16 @@ from .reject_classical_negation import RejectClassicalNegation
 from .reject_disjunction import RejectDisjunctions
 
 __all__ = [
-    "RejectDisjunctions",
-    "RejectClassicalNegation",
-    "RemoveHeadCondition",
-    "HeadAggregateNormalizer",
     "ChoiceConditionNormalizer",
-    "ChoiceGuardNormalizer",
     "ChoiceElementNormalizer",
+    "ChoiceGuardNormalizer",
     "ChoicePoolNormalizer",
     "ChoiceTermNormalizer",
+    "HeadAggregateNormalizer",
     "NormalizeHead",
+    "RejectClassicalNegation",
+    "RejectDisjunctions",
+    "RemoveHeadCondition",
     "ReplacePositiveOutputPredicates",
     "TransformRuleHeads",
 ]

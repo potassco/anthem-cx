@@ -157,9 +157,7 @@ class Auxiliaries:
 
         Argument is a dictionary mapping values to new values.
         """
-        str_replacements = {}
-        for pred in replacements:
-            str_replacements[pred.name] = replacements[pred].name
+        str_replacements = {old.name: new.name for old, new in replacements.items()}
         updates = {
             f.name: str_replacements[getattr(self, f.name)]
             for f in fields(self)

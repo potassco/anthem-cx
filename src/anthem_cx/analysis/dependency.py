@@ -106,7 +106,7 @@ def has_odd_negative_cycle(program: list[AST], public_predicates: set[Predicate]
     graph = _build_signed_graph(program, public_predicates)
 
     log.debug("Building parity graph for has_odd_negative_cycle")
-    doubled: "DiGraph[tuple[Predicate, int]]" = DiGraph()  # pylint: disable=unsubscriptable-object
+    doubled: DiGraph[tuple[Predicate, int]] = DiGraph()  # pylint: disable=unsubscriptable-object
     for u, v, data in graph.edges(data=True):
         parity = data.get("parity", 0)
         doubled.add_edge((u, 0), (v, parity))

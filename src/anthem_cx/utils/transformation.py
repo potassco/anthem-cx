@@ -2,7 +2,8 @@
 Module containing utilities for transformations.
 """
 
-from typing import Sequence, cast
+from collections.abc import Sequence
+from typing import cast
 
 from clingo.ast import (
     AST,

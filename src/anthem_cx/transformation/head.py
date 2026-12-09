@@ -49,9 +49,7 @@ class RemoveHeadCondition(Transformer):
         conditional = head.elements[0]
 
         # add the condition to the body
-        new_body = list(node.body)
-        for cond in conditional.condition:
-            new_body.append(cond)
+        new_body = [*node.body, *conditional.condition]
 
         new_rule = Rule(
             location=LOC,

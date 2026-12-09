@@ -329,8 +329,6 @@ class ChoiceConditionNormalizer(Transformer):
             right_guard=None,
         )
 
-        new_body = list(node.body)
-        for cond in element.condition:
-            new_body.append(cond)
+        new_body = [*node.body, *element.condition]
 
         return Rule(location=LOC, head=new_head, body=new_body)
