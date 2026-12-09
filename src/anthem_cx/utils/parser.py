@@ -5,7 +5,7 @@ The command line parser for the project.
 from argparse import ArgumentParser
 from importlib import metadata
 from textwrap import dedent
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 from . import logging
 
@@ -34,7 +34,7 @@ def get_parser() -> ArgumentParser:
         ("trace", logging.TRACE),
     ]
 
-    def get(levels: list[tuple[str, int]], name: str) -> Optional[int]:
+    def get(levels: list[tuple[str, int]], name: str) -> int | None:
         for key, val in levels:
             if key == name:
                 return val

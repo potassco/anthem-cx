@@ -31,3 +31,4 @@ repos:
         additional_dependencies:
           - clingo>=5.7.1
           - networkx
+          - types-networkx

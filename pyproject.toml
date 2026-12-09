@@ -17,7 +17,7 @@ Homepage = "https://github.com/potassco/anthem-cx.git"
 
 [project.optional-dependencies]
 lint = ["ruff"]
-typecheck = ["ty"]
+typecheck = ["ty", "types-networkx"]
 test = ["pytest", "pytest-cov", "coverage[toml]"]
 doc = [
     "mkdocs",

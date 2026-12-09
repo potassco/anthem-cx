@@ -33,10 +33,7 @@ class HeadAggregateNormalizer(Transformer):
         body_aggregate_elements = []
         for elem in head.elements:
             conditional = elem.condition
-            condition = []
-            condition.append(conditional.literal)
-            for x in conditional.condition:
-                condition.append(x)
+            condition = [conditional.literal, *conditional.condition]
             new_elem = BodyAggregateElement(
                 terms=elem.terms,
                 condition=condition,
